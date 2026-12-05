@@ -20,7 +20,7 @@ Built strictly around your chosen color palette:
 
 1. **Activity Session Logging**:
    - **Student / Subject**: Autocomplete chip suggestions from previously logged students.
-   - **Date Picker**: Retro calendar dialog defaults to today, with custom day-of-week stamp (`OCT 17 SAT`).
+   - **Date Picker**: Retro calendar dialog defaults to today, with a day-of-week date stamp.
    - **Start & End Time Pickers**: Interactive retro dial pickers.
    - **Real-Time Duration Calculation**: Auto-computes and displays elapsed session hours and minutes (e.g., `1h 30m`).
    - **Notes & Activities**: Multiline notepad area for lesson notes, topics covered, and homework.
@@ -42,14 +42,14 @@ Built strictly around your chosen color palette:
      ╔══════════════════════════════════════════╗
      ║           TUTOR ACTIVITY LOG             ║
      ╚══════════════════════════════════════════╝
-     Period: ALL LOGS SAVED UP TO TODAY (2026-10-17)
-     Total Sessions: 8
-     Total Hours Logged: 12h 30m
+     Period: ALL LOGS SAVED UP TO TODAY (<date>)
+     Total Sessions: <count>
+     Total Hours Logged: <duration>
      ──────────────────────────────────────────
-     [01] Oct 17, 2026 (SAT)
-          Student: Maya Lin (Calculus)
-          Time:    2:00 PM – 3:30 PM (1h 30m)
-          Notes:   Derivatives review & practice set #3
+     [01] <date> (<day>)
+          Student: <name> (<subject>)
+          Time:    <start> – <end> (<duration>)
+          Notes:   <lesson notes>
      ...
      ```
 
@@ -61,19 +61,29 @@ Built strictly around your chosen color palette:
 
 ---
 
-## 📱 How to Run or Install on Your Phone
+## 🛠️ Build and Install
 
-### Option A: Install the Built APK Directly
-The debug APK has been compiled:
-- Location: `app/build/outputs/apk/debug/app-debug.apk`
+### Requirements
+- Android Studio with Android SDK 35 installed.
+- JDK 17 (the Gradle wrapper downloads the configured Gradle version).
+- Android 8.0 (API 26) or later to run the app.
 
-To install directly to a connected Samsung / Android phone via ADB:
+### Build a debug APK
+
+From the project root:
+
 ```bash
-adb install "app/build/outputs/apk/debug/app-debug.apk"
+./gradlew assembleDebug
 ```
-Or transfer `app-debug.apk` via USB, Quick Share, or Google Drive and tap to install on your phone.
 
-### Option B: Run via Android Studio
-1. Open this folder in **Android Studio**.
-2. Connect your phone via USB or Wi-Fi (with Developer Options & USB Debugging enabled).
-3. Click the green **Run (▶)** button.
+The APK is generated at `app/build/outputs/apk/debug/app-debug.apk`.
+
+### Install on a connected Android phone
+
+Enable USB debugging on the phone, connect it to your computer, then run:
+
+```bash
+./gradlew installDebug
+```
+
+Alternatively, open the project root in Android Studio, wait for Gradle sync to finish, select a device, and click **Run (▶)**.
