@@ -15,8 +15,36 @@ data class TutorLog(
     val startTime: String,  // HH:mm (24-hour)
     val endTime: String,    // HH:mm (24-hour)
     val notes: String = "",
-    val createdAt: Long = System.currentTimeMillis()
+    val createdAt: Long = System.currentTimeMillis(),
+    val wrapId: Long? = null
 ) {
+    /**
+     * Distinct individual student names participating in this session.
+     * Splits comma/ampersand separated entries.
+     */
+    val studentNames: List<String>
+        get() = parseStudentNames(studentName)
+
+    /**
+     * Whether this session had multiple students logged.
+     */
+    val isMultiStudent: Boolean
+        get() = studentNames.size > 1
+
+    /**
+     * Formats multiple students into a friendly readable summary (e.g. "Alex & Emma").
+     */
+    val formattedStudentsSummary: String
+        get() {
+            val list = studentNames
+            return when {
+                list.isEmpty() -> studentName.ifBlank { "General Tutoring" }
+                list.size == 1 -> list[0]
+                list.size == 2 -> "${list[0]} & ${list[1]}"
+                list.size == 3 -> "${list[0]}, ${list[1]} & ${list[2]}"
+                else -> "${list[0]}, ${list[1]} +${list.size - 2}"
+            }
+        }
     /**
      * Calculates duration in total minutes between startTime and endTime.
      */
@@ -85,4 +113,18 @@ data class TutorLog(
         } catch (_: Exception) {
             "$startTime - $endTime"
         }
+
+    companion object {
+        /**
+         * Parses a raw string containing one or more student names into a clean distinct list.
+         * Handles comma, ampersand, plus, slash, and "and" delimiters.
+         */
+        fun parseStudentNames(raw: String): List<String> {
+            if (raw.isBlank()) return emptyList()
+            return raw.split(Regex("[,&+/]|\\band\\b", RegexOption.IGNORE_CASE))
+                .map { it.trim() }
+                .filter { it.isNotBlank() }
+                .distinct()
+        }
+    }
 }

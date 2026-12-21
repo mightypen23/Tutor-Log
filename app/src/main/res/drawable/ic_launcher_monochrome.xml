@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Themed Monochrome Icon for Android 13+ (API 33+) -->
+    <!-- Pages in white with log entry slots cut out via evenOdd fillType -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M 32.40,36.00 h 14.40 a 6.60,6.60 0 0 1 6.60,6.60 v 22.80 a 6.60,6.60 0 0 1 -6.60,6.60 h -14.40 a 6.60,6.60 0 0 1 -6.60,-6.60 v -22.80 a 6.60,6.60 0 0 1 6.60,-6.60 z M 32.40,43.50 h 13.20 a 1.80,1.80 0 0 1 0,3.60 h -13.20 a 1.80,1.80 0 0 1 0,-3.60 z M 32.40,49.80 h 9.00 a 1.80,1.80 0 0 1 0,3.60 h -9.00 a 1.80,1.80 0 0 1 0,-3.60 z M 32.40,56.10 h 11.40 a 1.80,1.80 0 0 1 0,3.60 h -11.40 a 1.80,1.80 0 0 1 0,-3.60 z M 32.40,62.40 h 5.40 a 1.80,1.80 0 0 1 0,3.60 h -5.40 a 1.80,1.80 0 0 1 0,-3.60 z M 61.20,36.00 h 14.40 a 6.60,6.60 0 0 1 6.60,6.60 v 22.80 a 6.60,6.60 0 0 1 -6.60,6.60 h -14.40 a 6.60,6.60 0 0 1 -6.60,-6.60 v -22.80 a 6.60,6.60 0 0 1 6.60,-6.60 z M 61.20,43.50 h 12.00 a 1.80,1.80 0 0 1 0,3.60 h -12.00 a 1.80,1.80 0 0 1 0,-3.60 z M 61.20,49.80 h 13.80 a 1.80,1.80 0 0 1 0,3.60 h -13.80 a 1.80,1.80 0 0 1 0,-3.60 z M 61.20,56.10 h 7.80 a 1.80,1.80 0 0 1 0,3.60 h -7.80 a 1.80,1.80 0 0 1 0,-3.60 z M 61.20,62.40 h 10.20 a 1.80,1.80 0 0 1 0,3.60 h -10.20 a 1.80,1.80 0 0 1 0,-3.60 z" />
+</vector>

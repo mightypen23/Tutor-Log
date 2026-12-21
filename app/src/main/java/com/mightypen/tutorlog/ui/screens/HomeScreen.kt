@@ -27,6 +27,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FolderZip
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.AlertDialog
@@ -51,18 +52,23 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.mightypen.tutorlog.model.LedgerFeedItem
 import com.mightypen.tutorlog.model.TutorLog
 import com.mightypen.tutorlog.ui.DateFilterMode
+import com.mightypen.tutorlog.ui.LedgerTab
 import com.mightypen.tutorlog.ui.TutorUiState
 import com.mightypen.tutorlog.ui.components.DurationPill
 import com.mightypen.tutorlog.ui.components.RetroButton
 import com.mightypen.tutorlog.ui.components.RetroCard
 import com.mightypen.tutorlog.ui.components.RetroPill
+import com.mightypen.tutorlog.ui.components.SessionWrapCard
 import com.mightypen.tutorlog.ui.theme.Caribbean
 import com.mightypen.tutorlog.ui.theme.CaribbeanContainer
 import com.mightypen.tutorlog.ui.theme.CaribbeanDark
 import com.mightypen.tutorlog.ui.theme.InkDark
 import com.mightypen.tutorlog.ui.theme.InkMuted
+import com.mightypen.tutorlog.ui.theme.MalachiteMint
+import com.mightypen.tutorlog.ui.theme.MalachiteObsidian
 import com.mightypen.tutorlog.ui.theme.PaperCream
 import com.mightypen.tutorlog.ui.theme.Sinopia
 import com.mightypen.tutorlog.ui.theme.SinopiaContainer
@@ -74,10 +80,15 @@ fun HomeScreen(
     uiState: TutorUiState,
     onSearchChanged: (String) -> Unit,
     onFilterChanged: (DateFilterMode) -> Unit,
+    onTabSelected: (LedgerTab) -> Unit,
     onOpenAdd: () -> Unit,
     onOpenEdit: (TutorLog) -> Unit,
     onDeleteLog: (Long) -> Unit,
-    onOpenShare: () -> Unit
+    onOpenShare: () -> Unit,
+    onOpenWrap: () -> Unit,
+    onToggleExpandWrap: (Long) -> Unit,
+    onUnwrapSessions: (Long) -> Unit,
+    onDeleteWrap: (wrapId: Long, deleteInnerSessions: Boolean) -> Unit
 ) {
     var logToDelete by remember { mutableStateOf<TutorLog?>(null) }
 
@@ -126,6 +137,7 @@ fun HomeScreen(
             // Retro Top Bar
             RetroHeader(
                 totalLogsCount = uiState.logs.size,
+                onOpenWrap = onOpenWrap,
                 onOpenShare = onOpenShare
             )
 
@@ -136,13 +148,27 @@ fun HomeScreen(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                // Stats Dashboard Banner
+                // 1. Retro Tab Selector Bar: LOGGED / WRAPPED / ALL
                 item {
                     Spacer(modifier = Modifier.height(4.dp))
+                    RetroLedgerTabBar(
+                        selectedTab = uiState.selectedTab,
+                        unwrappedCount = uiState.unwrappedCount,
+                        wrappedCount = uiState.wrappedCount,
+                        allCount = uiState.allCount,
+                        onTabSelected = onTabSelected
+                    )
+                }
+
+                // 2. Stats Dashboard Banner (adapts to current tab)
+                item {
                     StatsLedgerDashboard(
                         totalHours = uiState.formattedTotalTime,
-                        totalSessions = uiState.filteredLogs.size,
-                        uniqueStudents = uiState.uniqueStudentCount
+                        totalSessions = uiState.totalSessionCount,
+                        uniqueStudents = uiState.uniqueStudentCount,
+                        hoursLabel = uiState.hoursLabel,
+                        sessionsLabel = uiState.sessionsLabel,
+                        studentsLabel = uiState.studentsLabel
                     )
                 }
 
@@ -163,8 +189,13 @@ fun HomeScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
+                        val headerText = when (uiState.selectedTab) {
+                            LedgerTab.LOGGED -> "LOGGED SESSIONS (${uiState.totalSessionCount})"
+                            LedgerTab.WRAPPED -> "WRAPPED BUNDLES (${uiState.feedItems.size}) • ${uiState.totalSessionCount} SESSIONS"
+                            LedgerTab.ALL -> "ALL RECORDED ENTRIES (${uiState.feedItems.size}) • ${uiState.totalSessionCount} SESSIONS"
+                        }
                         Text(
-                            text = "RECORDED SESSIONS (${uiState.filteredLogs.size})",
+                            text = headerText,
                             fontFamily = FontFamily.Monospace,
                             fontWeight = FontWeight.Bold,
                             fontSize = 11.sp,
@@ -183,26 +214,43 @@ fun HomeScreen(
                     }
                 }
 
-                // If no logs found
-                if (uiState.filteredLogs.isEmpty()) {
+                // If no items found
+                if (uiState.feedItems.isEmpty()) {
                     item {
                         EmptyStateView(
                             hasAnyLogs = uiState.logs.isNotEmpty(),
+                            currentTab = uiState.selectedTab,
+                            unwrappedCount = uiState.unwrappedCount,
+                            wrappedCount = uiState.wrappedCount,
                             onClearFilters = {
                                 onSearchChanged("")
                                 onFilterChanged(DateFilterMode.ALL)
                             },
-                            onAddLog = onOpenAdd
+                            onAddLog = onOpenAdd,
+                            onOpenWrap = onOpenWrap
                         )
                     }
                 } else {
-                    // Items List
-                    items(uiState.filteredLogs, key = { it.id }) { log ->
-                        TutorLogCard(
-                            log = log,
-                            onEdit = { onOpenEdit(log) },
-                            onDelete = { logToDelete = log }
-                        )
+                    // Items List: Standalone Sessions and Wrapped Bundles
+                    items(uiState.feedItems, key = { it.key }) { item ->
+                        when (item) {
+                            is LedgerFeedItem.StandaloneSession -> {
+                                TutorLogCard(
+                                    log = item.log,
+                                    onEdit = { onOpenEdit(item.log) },
+                                    onDelete = { logToDelete = item.log }
+                                )
+                            }
+                            is LedgerFeedItem.WrappedSessionBundle -> {
+                                SessionWrapCard(
+                                    wrap = item.wrap,
+                                    isExpanded = uiState.expandedWrapIds.contains(item.wrap.id),
+                                    onToggleExpand = { onToggleExpandWrap(item.wrap.id) },
+                                    onUnwrap = { onUnwrapSessions(item.wrap.id) },
+                                    onDeleteWrap = { deleteInner -> onDeleteWrap(item.wrap.id, deleteInner) }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -259,6 +307,7 @@ fun HomeScreen(
 @Composable
 private fun RetroHeader(
     totalLogsCount: Int,
+    onOpenWrap: () -> Unit,
     onOpenShare: () -> Unit
 ) {
     Box(
@@ -276,8 +325,8 @@ private fun RetroHeader(
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .size(10.dp)
-                            .background(Sinopia, CircleShape)
+                            .size(9.dp)
+                            .background(MalachiteMint, CircleShape)
                     )
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
@@ -299,23 +348,133 @@ private fun RetroHeader(
                 )
             }
 
-            // Share Action Button
-            RetroButton(
-                text = "SHARE",
-                leadingIcon = {
-                    Icon(
-                        Icons.Default.Share,
-                        contentDescription = null,
-                        tint = Color.White,
-                        modifier = Modifier.size(14.dp)
-                    )
-                },
-                backgroundColor = Sinopia,
-                contentColor = Color.White,
-                borderColor = VanillaDark,
-                shadowColor = InkDark,
-                onClick = onOpenShare
+            // Action Buttons: WRAP & SHARE
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RetroButton(
+                    text = "WRAP",
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.FolderZip,
+                            contentDescription = null,
+                            tint = Caribbean,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    backgroundColor = Vanilla,
+                    contentColor = Caribbean,
+                    borderColor = VanillaDark,
+                    shadowColor = InkDark,
+                    onClick = onOpenWrap
+                )
+
+                RetroButton(
+                    text = "SHARE",
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Share,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(14.dp)
+                        )
+                    },
+                    backgroundColor = Sinopia,
+                    contentColor = Color.White,
+                    borderColor = VanillaDark,
+                    shadowColor = InkDark,
+                    onClick = onOpenShare
+                )
+            }
+        }
+    }
+}
+
+/**
+ * Modern retro segmented tab bar to switch between Logged (unpaid), Wrapped (paid), and All sessions.
+ */
+@Composable
+private fun RetroLedgerTabBar(
+    selectedTab: LedgerTab,
+    unwrappedCount: Int,
+    wrappedCount: Int,
+    allCount: Int,
+    onTabSelected: (LedgerTab) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    RetroCard(
+        backgroundColor = PaperCream,
+        borderColor = Caribbean,
+        shadowColor = Caribbean.copy(alpha = 0.35f),
+        cornerRadius = 10.dp,
+        borderWidth = 1.5.dp,
+        shadowOffset = 3.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(5.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            val tabs = listOf(
+                Triple(LedgerTab.LOGGED, "LOGGED", unwrappedCount),
+                Triple(LedgerTab.WRAPPED, "WRAPPED", wrappedCount),
+                Triple(LedgerTab.ALL, "ALL", allCount)
             )
+
+            tabs.forEach { (tab, label, count) ->
+                val isSelected = selectedTab == tab
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .background(
+                            color = if (isSelected) Caribbean else Color.Transparent,
+                            shape = RoundedCornerShape(7.dp)
+                        )
+                        .border(
+                            width = if (isSelected) 1.dp else 0.dp,
+                            color = if (isSelected) CaribbeanDark else Color.Transparent,
+                            shape = RoundedCornerShape(7.dp)
+                        )
+                        .clip(RoundedCornerShape(7.dp))
+                        .clickable { onTabSelected(tab) }
+                        .padding(vertical = 8.dp, horizontal = 2.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center
+                    ) {
+                        Text(
+                            text = label,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
+                            fontSize = 11.sp,
+                            color = if (isSelected) Vanilla else Caribbean,
+                            letterSpacing = 0.5.sp
+                        )
+                        Spacer(modifier = Modifier.width(5.dp))
+                        Box(
+                            modifier = Modifier
+                                .background(
+                                    color = if (isSelected) MalachiteMint else CaribbeanContainer,
+                                    shape = RoundedCornerShape(10.dp)
+                                )
+                                .padding(horizontal = 6.dp, vertical = 1.dp)
+                        ) {
+                            Text(
+                                text = count.toString(),
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 10.sp,
+                                color = if (isSelected) MalachiteObsidian else CaribbeanDark
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
@@ -327,7 +486,10 @@ private fun RetroHeader(
 private fun StatsLedgerDashboard(
     totalHours: String,
     totalSessions: Int,
-    uniqueStudents: Int
+    uniqueStudents: Int,
+    hoursLabel: String = "HOURS LOGGED",
+    sessionsLabel: String = "SESSIONS",
+    studentsLabel: String = "STUDENTS"
 ) {
     RetroCard(
         backgroundColor = PaperCream,
@@ -345,7 +507,7 @@ private fun StatsLedgerDashboard(
             horizontalArrangement = Arrangement.SpaceEvenly,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            // Stat 1: Total Hours
+            // Stat 1: Hours
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.weight(1f)
@@ -358,11 +520,11 @@ private fun StatsLedgerDashboard(
                     color = Sinopia
                 )
                 Text(
-                    text = "HOURS LOGGED",
+                    text = hoursLabel,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp,
-                    color = Caribbean,
+                    color = InkMuted,
                     letterSpacing = 0.5.sp
                 )
             }
@@ -375,7 +537,7 @@ private fun StatsLedgerDashboard(
                     .background(VanillaDark)
             )
 
-            // Stat 2: Total Sessions
+            // Stat 2: Sessions
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier.weight(1f)
@@ -388,11 +550,11 @@ private fun StatsLedgerDashboard(
                     color = Caribbean
                 )
                 Text(
-                    text = "SESSIONS",
+                    text = sessionsLabel,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp,
-                    color = Caribbean,
+                    color = InkMuted,
                     letterSpacing = 0.5.sp
                 )
             }
@@ -418,11 +580,11 @@ private fun StatsLedgerDashboard(
                     color = Caribbean
                 )
                 Text(
-                    text = "STUDENTS",
+                    text = studentsLabel,
                     fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                     fontSize = 9.sp,
-                    color = Caribbean,
+                    color = InkMuted,
                     letterSpacing = 0.5.sp
                 )
             }
@@ -538,13 +700,35 @@ private fun TutorLogCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = log.studentName.ifBlank { "General Tutoring" },
-                        fontFamily = FontFamily.Serif,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 17.sp,
-                        color = InkDark
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Text(
+                            text = log.formattedStudentsSummary.ifBlank { "General Tutoring" },
+                            fontFamily = FontFamily.Serif,
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 17.sp,
+                            color = InkDark,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (log.isMultiStudent) {
+                            Box(
+                                modifier = Modifier
+                                    .background(CaribbeanContainer, RoundedCornerShape(4.dp))
+                                    .border(1.dp, Caribbean.copy(alpha = 0.5f), RoundedCornerShape(4.dp))
+                                    .padding(horizontal = 5.dp, vertical = 2.dp)
+                            ) {
+                                Text(
+                                    text = "${log.studentNames.size} STUDENTS",
+                                    fontFamily = FontFamily.Monospace,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 9.sp,
+                                    color = Caribbean
+                                )
+                            }
+                        }
+                    }
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = "${log.formattedDate} • ${log.dayOfWeek}",
@@ -635,13 +819,17 @@ private fun TutorLogCard(
 }
 
 /**
- * Empty state when no sessions have been logged yet or filter matches none.
+ * Empty state tailored to whether the user is on the Logged, Wrapped, or All tab.
  */
 @Composable
 private fun EmptyStateView(
     hasAnyLogs: Boolean,
+    currentTab: LedgerTab,
+    unwrappedCount: Int,
+    wrappedCount: Int,
     onClearFilters: () -> Unit,
-    onAddLog: () -> Unit
+    onAddLog: () -> Unit,
+    onOpenWrap: () -> Unit
 ) {
     Box(
         modifier = Modifier
@@ -662,7 +850,7 @@ private fun EmptyStateView(
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    Icons.Default.AccessTime,
+                    imageVector = if (currentTab == LedgerTab.WRAPPED) Icons.Default.FolderZip else Icons.Default.AccessTime,
                     contentDescription = null,
                     tint = Caribbean,
                     modifier = Modifier.size(32.dp)
@@ -671,8 +859,27 @@ private fun EmptyStateView(
 
             Spacer(modifier = Modifier.height(16.dp))
 
+            val (titleText, descText) = when {
+                !hasAnyLogs -> Pair(
+                    "NO SESSIONS LOGGED YET",
+                    "Keep track of student sessions, hours, and notes locally on your phone."
+                )
+                currentTab == LedgerTab.LOGGED && unwrappedCount == 0 -> Pair(
+                    "ALL SESSIONS WRAPPED!",
+                    "All logged sessions have been wrapped and bundled. No pending sessions remaining."
+                )
+                currentTab == LedgerTab.WRAPPED && wrappedCount == 0 -> Pair(
+                    "NO WRAPPED SESSIONS YET",
+                    "Wrap your sessions to bundle them together and track already settled tutoring hours."
+                )
+                else -> Pair(
+                    "NO MATCHING ENTRIES",
+                    "No sessions match the current search or date filter."
+                )
+            }
+
             Text(
-                text = if (hasAnyLogs) "NO MATCHING SESSIONS" else "NO SESSIONS LOGGED YET",
+                text = titleText,
                 fontFamily = FontFamily.Serif,
                 fontWeight = FontWeight.Bold,
                 fontSize = 17.sp,
@@ -683,11 +890,7 @@ private fun EmptyStateView(
             Spacer(modifier = Modifier.height(6.dp))
 
             Text(
-                text = if (hasAnyLogs) {
-                    "No sessions match the current search or date filter."
-                } else {
-                    "Keep track of student sessions, hours, and notes locally on your phone."
-                },
+                text = descText,
                 fontSize = 13.sp,
                 color = InkMuted,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
@@ -695,24 +898,37 @@ private fun EmptyStateView(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            if (hasAnyLogs) {
-                RetroButton(
-                    text = "CLEAR FILTERS",
-                    backgroundColor = Caribbean,
-                    contentColor = Vanilla,
-                    borderColor = CaribbeanDark,
-                    shadowColor = InkDark,
-                    onClick = onClearFilters
-                )
-            } else {
-                RetroButton(
-                    text = "+ LOG FIRST SESSION",
-                    backgroundColor = Sinopia,
-                    contentColor = Color.White,
-                    borderColor = InkDark,
-                    shadowColor = Caribbean.copy(alpha = 0.5f),
-                    onClick = onAddLog
-                )
+            when {
+                !hasAnyLogs || (currentTab == LedgerTab.LOGGED && unwrappedCount == 0) -> {
+                    RetroButton(
+                        text = "+ LOG NEW SESSION",
+                        backgroundColor = Sinopia,
+                        contentColor = Color.White,
+                        borderColor = InkDark,
+                        shadowColor = Caribbean.copy(alpha = 0.5f),
+                        onClick = onAddLog
+                    )
+                }
+                currentTab == LedgerTab.WRAPPED && wrappedCount == 0 -> {
+                    RetroButton(
+                        text = "WRAP SESSIONS NOW",
+                        backgroundColor = Sinopia,
+                        contentColor = Color.White,
+                        borderColor = InkDark,
+                        shadowColor = Caribbean.copy(alpha = 0.5f),
+                        onClick = onOpenWrap
+                    )
+                }
+                else -> {
+                    RetroButton(
+                        text = "CLEAR FILTERS",
+                        backgroundColor = Caribbean,
+                        contentColor = Vanilla,
+                        borderColor = CaribbeanDark,
+                        shadowColor = InkDark,
+                        onClick = onClearFilters
+                    )
+                }
             }
         }
     }

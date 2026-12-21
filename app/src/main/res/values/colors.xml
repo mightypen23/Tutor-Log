@@ -1,9 +1,18 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Retro Wes Anderson Palette -->
-    <color name="sinopia">#D7340B</color>
-    <color name="vanilla">#E0DDAE</color>
-    <color name="caribbean">#336467</color>
-    <color name="ink_dark">#1E282A</color>
-    <color name="paper_cream">#FAF7EE</color>
+    <!-- Malachite ("Малахит") Palette & App Icon Colors -->
+    <color name="malachite_obsidian">#06241A</color>
+    <color name="malachite_dark">#0A4430</color>
+    <color name="malachite_forest">#0F6B4A</color>
+    <color name="malachite_jade">#159C6B</color>
+    <color name="malachite_mint">#43C495</color>
+    <color name="malachite_mist">#8FE0C0</color>
+    <color name="malachite_ice">#DEF6EB</color>
+
+    <!-- Legacy / Semantic Color Aliases -->
+    <color name="sinopia">#159C6B</color>
+    <color name="vanilla">#DEF6EB</color>
+    <color name="caribbean">#0A4430</color>
+    <color name="ink_dark">#06241A</color>
+    <color name="paper_cream">#FFFFFF</color>
 </resources>

@@ -14,6 +14,7 @@ import com.mightypen.tutorlog.ui.TutorViewModel
 import com.mightypen.tutorlog.ui.screens.AddEditLogDialog
 import com.mightypen.tutorlog.ui.screens.HomeScreen
 import com.mightypen.tutorlog.ui.screens.ShareDialog
+import com.mightypen.tutorlog.ui.screens.WrapSessionsDialog
 import com.mightypen.tutorlog.ui.theme.TutorLogTheme
 import com.mightypen.tutorlog.ui.theme.Vanilla
 
@@ -35,11 +36,28 @@ class MainActivity : ComponentActivity() {
                         uiState = uiState,
                         onSearchChanged = { viewModel.setSearchQuery(it) },
                         onFilterChanged = { viewModel.setFilterMode(it) },
+                        onTabSelected = { viewModel.selectTab(it) },
                         onOpenAdd = { viewModel.openAddDialog() },
                         onOpenEdit = { viewModel.openEditDialog(it) },
                         onDeleteLog = { viewModel.deleteLog(it) },
-                        onOpenShare = { viewModel.openShareDialog() }
+                        onOpenShare = { viewModel.openShareDialog() },
+                        onOpenWrap = { viewModel.openWrapDialog() },
+                        onToggleExpandWrap = { viewModel.toggleWrapExpanded(it) },
+                        onUnwrapSessions = { viewModel.unwrapSessions(it) },
+                        onDeleteWrap = { wrapId, deleteInner -> viewModel.deleteWrap(wrapId, deleteInner) }
                     )
+
+                    // Wrap Sessions Dialog
+                    if (uiState.isWrapDialogOpen) {
+                        WrapSessionsDialog(
+                            allLogs = uiState.logs,
+                            studentSuggestions = uiState.studentSuggestions,
+                            onDismiss = { viewModel.closeWrapDialog() },
+                            onConfirmWrap = { student, title, notes, sessionIds ->
+                                viewModel.wrapSessions(student, title, notes, sessionIds)
+                            }
+                        )
+                    }
 
                     // Add/Edit Dialog
                     if (uiState.isAddEditOpen) {

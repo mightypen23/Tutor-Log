@@ -1,17 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Retro Book / Log Icon in Sinopia and Vanilla -->
+
+    <!-- Left Book Page -->
     <path
-        android:fillColor="#E0DDAE"
-        android:pathData="M30,24 h48 c3.3,0 6,2.7 6,6 v48 c0,3.3 -2.7,6 -6,6 H30 c-3.3,0 -6,-2.7 -6,-6 V30 c0,-3.3 2.7,-6 6,-6 z" />
+        android:fillColor="#DEF6EB"
+        android:pathData="M 32.40,36.00 h 14.40 a 6.60,6.60 0 0 1 6.60,6.60 v 22.80 a 6.60,6.60 0 0 1 -6.60,6.60 h -14.40 a 6.60,6.60 0 0 1 -6.60,-6.60 v -22.80 a 6.60,6.60 0 0 1 6.60,-6.60 z" />
+
+    <!-- Right Book Page -->
     <path
-        android:fillColor="#D7340B"
-        android:pathData="M24,30 c0,-3.3 2.7,-6 6,-6 h6 v60 h-6 c-3.3,0 -6,-2.7 -6,-6 z" />
-    <!-- Pen / Quill line -->
+        android:fillColor="#DEF6EB"
+        android:pathData="M 61.20,36.00 h 14.40 a 6.60,6.60 0 0 1 6.60,6.60 v 22.80 a 6.60,6.60 0 0 1 -6.60,6.60 h -14.40 a 6.60,6.60 0 0 1 -6.60,-6.60 v -22.80 a 6.60,6.60 0 0 1 6.60,-6.60 z" />
+
+    <!-- Left Page Log Entries -->
     <path
-        android:fillColor="#336467"
-        android:pathData="M44,40 h26 v4 H44 z M44,52 h26 v4 H44 z M44,64 h18 v4 H44 z" />
+        android:fillColor="#0A4430"
+        android:pathData="M 32.40,43.50 h 13.20 a 1.80,1.80 0 0 1 0,3.60 h -13.20 a 1.80,1.80 0 0 1 0,-3.60 z" />
+    <path
+        android:fillColor="#0F6B4A"
+        android:pathData="M 32.40,49.80 h 9.00 a 1.80,1.80 0 0 1 0,3.60 h -9.00 a 1.80,1.80 0 0 1 0,-3.60 z" />
+    <path
+        android:fillColor="#159C6B"
+        android:pathData="M 32.40,56.10 h 11.40 a 1.80,1.80 0 0 1 0,3.60 h -11.40 a 1.80,1.80 0 0 1 0,-3.60 z" />
+    <path
+        android:fillColor="#43C495"
+        android:pathData="M 32.40,62.40 h 5.40 a 1.80,1.80 0 0 1 0,3.60 h -5.40 a 1.80,1.80 0 0 1 0,-3.60 z" />
+
+    <!-- Right Page Log Entries -->
+    <path
+        android:fillColor="#0A4430"
+        android:pathData="M 61.20,43.50 h 12.00 a 1.80,1.80 0 0 1 0,3.60 h -12.00 a 1.80,1.80 0 0 1 0,-3.60 z" />
+    <path
+        android:fillColor="#0F6B4A"
+        android:pathData="M 61.20,49.80 h 13.80 a 1.80,1.80 0 0 1 0,3.60 h -13.80 a 1.80,1.80 0 0 1 0,-3.60 z" />
+    <path
+        android:fillColor="#159C6B"
+        android:pathData="M 61.20,56.10 h 7.80 a 1.80,1.80 0 0 1 0,3.60 h -7.80 a 1.80,1.80 0 0 1 0,-3.60 z" />
+    <path
+        android:fillColor="#43C495"
+        android:pathData="M 61.20,62.40 h 10.20 a 1.80,1.80 0 0 1 0,3.60 h -10.20 a 1.80,1.80 0 0 1 0,-3.60 z" />
 </vector>

@@ -18,9 +18,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AccessTime
 import androidx.compose.material.icons.filled.CalendarToday
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -39,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -53,6 +59,7 @@ import com.mightypen.tutorlog.ui.components.RetroPill
 import com.mightypen.tutorlog.ui.components.RetroTimePicker
 import com.mightypen.tutorlog.ui.theme.Caribbean
 import com.mightypen.tutorlog.ui.theme.CaribbeanContainer
+import com.mightypen.tutorlog.ui.theme.CaribbeanDark
 import com.mightypen.tutorlog.ui.theme.InkDark
 import com.mightypen.tutorlog.ui.theme.InkMuted
 import com.mightypen.tutorlog.ui.theme.PaperCream
@@ -64,6 +71,7 @@ import java.time.LocalTime
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AddEditLogDialog(
     initialLog: TutorLog?,
@@ -81,7 +89,25 @@ fun AddEditLogDialog(
     val today = remember { LocalDate.now() }
     val now = remember { LocalTime.now() }
 
-    var studentName by remember { mutableStateOf(initialLog?.studentName ?: "") }
+    var studentChips by remember {
+        mutableStateOf(
+            initialLog?.let { log ->
+                val list = log.studentNames
+                if (list.isNotEmpty()) list else if (log.studentName.isNotBlank()) listOf(log.studentName.trim()) else emptyList()
+            } ?: emptyList()
+        )
+    }
+    var currentStudentInput by remember { mutableStateOf("") }
+    var studentNameError by remember { mutableStateOf(false) }
+
+    fun addStudents(raw: String) {
+        val parsed = TutorLog.parseStudentNames(raw)
+        if (parsed.isNotEmpty()) {
+            studentChips = (studentChips + parsed).distinct()
+            currentStudentInput = ""
+            studentNameError = false
+        }
+    }
     var selectedDate by remember {
         mutableStateOf(
             initialLog?.let {
@@ -122,7 +148,6 @@ fun AddEditLogDialog(
     }
 
     var notes by remember { mutableStateOf(initialLog?.notes ?: "") }
-    var studentNameError by remember { mutableStateOf(false) }
 
     // Dialog pickers state
     var showDatePicker by remember { mutableStateOf(false) }
@@ -208,42 +233,149 @@ fun AddEditLogDialog(
 
                     Spacer(modifier = Modifier.height(18.dp))
 
-                    // Student / Subject Name
-                    Text(
-                        text = "STUDENT / SUBJECT *",
-                        fontSize = 11.sp,
-                        fontFamily = FontFamily.Monospace,
-                        fontWeight = FontWeight.Bold,
-                        color = Caribbean,
-                        letterSpacing = 0.8.sp
-                    )
+                    // Student / Subject Name Header
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = if (studentChips.size > 1) "STUDENTS (${studentChips.size}) *" else "STUDENT(S) / SUBJECT *",
+                            fontSize = 11.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = Caribbean,
+                            letterSpacing = 0.8.sp
+                        )
+                        if (studentChips.isNotEmpty()) {
+                            Text(
+                                text = "Clear All",
+                                fontSize = 11.sp,
+                                fontFamily = FontFamily.Monospace,
+                                fontWeight = FontWeight.Bold,
+                                color = Sinopia,
+                                modifier = Modifier
+                                    .clickable {
+                                        studentChips = emptyList()
+                                    }
+                                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    // Selected student chips
+                    if (studentChips.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(6.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            studentChips.forEach { student ->
+                                Box(
+                                    modifier = Modifier
+                                        .background(CaribbeanContainer, RoundedCornerShape(8.dp))
+                                        .border(1.dp, Caribbean.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
+                                        .padding(start = 8.dp, end = 6.dp, top = 4.dp, bottom = 4.dp)
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Default.Person,
+                                            contentDescription = null,
+                                            tint = Caribbean,
+                                            modifier = Modifier.size(13.dp)
+                                        )
+                                        Text(
+                                            text = student,
+                                            fontSize = 12.sp,
+                                            fontFamily = FontFamily.Monospace,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Caribbean
+                                        )
+                                        Icon(
+                                            Icons.Default.Close,
+                                            contentDescription = "Remove $student",
+                                            tint = Caribbean,
+                                            modifier = Modifier
+                                                .size(14.dp)
+                                                .clickable {
+                                                    studentChips = studentChips.filterNot { it.equals(student, ignoreCase = true) }
+                                                }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+
                     Spacer(modifier = Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = studentName,
-                        onValueChange = {
-                            studentName = it
-                            if (it.isNotBlank()) studentNameError = false
-                        },
-                        placeholder = { Text("e.g. Alex (Calculus II) or Emma", color = InkMuted.copy(alpha = 0.6f)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Person, contentDescription = null, tint = Caribbean)
-                        },
-                        isError = studentNameError,
-                        singleLine = true,
-                        keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Caribbean,
-                            unfocusedBorderColor = VanillaDark,
-                            focusedContainerColor = Color.White,
-                            unfocusedContainerColor = Color.White,
-                            focusedTextColor = InkDark,
-                            unfocusedTextColor = InkDark
-                        ),
-                        modifier = Modifier.fillMaxWidth()
-                    )
+
+                    // Input Field + Add Button Row
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedTextField(
+                            value = currentStudentInput,
+                            onValueChange = {
+                                currentStudentInput = it
+                                if (it.isNotBlank()) studentNameError = false
+                            },
+                            placeholder = {
+                                Text(
+                                    text = if (studentChips.isEmpty()) "e.g. Alex, Emma, or Calculus II" else "Add another student...",
+                                    color = InkMuted.copy(alpha = 0.6f),
+                                    fontSize = 13.sp
+                                )
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Default.Person, contentDescription = null, tint = Caribbean)
+                            },
+                            isError = studentNameError,
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(
+                                capitalization = KeyboardCapitalization.Words,
+                                imeAction = ImeAction.Done
+                            ),
+                            keyboardActions = KeyboardActions(
+                                onDone = {
+                                    if (currentStudentInput.isNotBlank()) {
+                                        addStudents(currentStudentInput)
+                                    }
+                                }
+                            ),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = Caribbean,
+                                unfocusedBorderColor = VanillaDark,
+                                focusedContainerColor = Color.White,
+                                unfocusedContainerColor = Color.White,
+                                focusedTextColor = InkDark,
+                                unfocusedTextColor = InkDark
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+
+                        RetroButton(
+                            text = "ADD +",
+                            backgroundColor = if (currentStudentInput.isNotBlank()) Caribbean else Vanilla,
+                            contentColor = if (currentStudentInput.isNotBlank()) Color.White else InkDark,
+                            borderColor = CaribbeanDark,
+                            shadowColor = Caribbean.copy(alpha = 0.4f),
+                            onClick = {
+                                if (currentStudentInput.isNotBlank()) {
+                                    addStudents(currentStudentInput)
+                                }
+                            }
+                        )
+                    }
+
                     if (studentNameError) {
                         Text(
-                            text = "Please enter student name or subject",
+                            text = "Please add at least one student name or subject",
                             color = Sinopia,
                             fontSize = 11.sp,
                             modifier = Modifier.padding(start = 4.dp, top = 2.dp)
@@ -252,7 +384,16 @@ fun AddEditLogDialog(
 
                     // Autocomplete Suggestions Chips if available
                     if (studentSuggestions.isNotEmpty()) {
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(10.dp))
+                        Text(
+                            text = "QUICK ADD RECENT STUDENTS:",
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace,
+                            fontWeight = FontWeight.Bold,
+                            color = InkMuted,
+                            letterSpacing = 0.5.sp
+                        )
+                        Spacer(modifier = Modifier.height(4.dp))
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -260,21 +401,35 @@ fun AddEditLogDialog(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             studentSuggestions.forEach { name ->
+                                val isAlreadyAdded = studentChips.any { it.equals(name, ignoreCase = true) }
                                 Box(
                                     modifier = Modifier
-                                        .background(CaribbeanContainer, RoundedCornerShape(12.dp))
-                                        .border(1.dp, Caribbean.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isAlreadyAdded) Caribbean else CaribbeanContainer,
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (isAlreadyAdded) CaribbeanDark else Caribbean.copy(alpha = 0.4f),
+                                            RoundedCornerShape(12.dp)
+                                        )
+                                        .clip(RoundedCornerShape(12.dp))
                                         .clickable {
-                                            studentName = name
-                                            studentNameError = false
+                                            if (isAlreadyAdded) {
+                                                studentChips = studentChips.filterNot { it.equals(name, ignoreCase = true) }
+                                            } else {
+                                                studentChips = (studentChips + name).distinct()
+                                                studentNameError = false
+                                            }
                                         }
-                                        .padding(horizontal = 8.dp, vertical = 4.dp)
+                                        .padding(horizontal = 9.dp, vertical = 5.dp)
                                 ) {
                                     Text(
-                                        text = "+ $name",
+                                        text = if (isAlreadyAdded) "✓ $name" else "+ $name",
                                         fontSize = 11.sp,
                                         fontFamily = FontFamily.Monospace,
-                                        color = Caribbean
+                                        fontWeight = if (isAlreadyAdded) FontWeight.Bold else FontWeight.Normal,
+                                        color = if (isAlreadyAdded) Color.White else Caribbean
                                     )
                                 }
                             }
@@ -459,7 +614,9 @@ fun AddEditLogDialog(
                             borderColor = InkDark,
                             shadowColor = Caribbean.copy(alpha = 0.5f),
                             onClick = {
-                                if (studentName.trim().isBlank()) {
+                                val pendingTyped = TutorLog.parseStudentNames(currentStudentInput)
+                                val finalStudents = (studentChips + pendingTyped).distinct()
+                                if (finalStudents.isEmpty()) {
                                     studentNameError = true
                                 } else {
                                     val dateStr = selectedDate.format(DateTimeFormatter.ISO_LOCAL_DATE)
@@ -467,7 +624,7 @@ fun AddEditLogDialog(
                                     val endStr = String.format(Locale.US, "%02d:%02d", endHour, endMinute)
                                     onSave(
                                         initialLog?.id ?: 0L,
-                                        studentName,
+                                        finalStudents.joinToString(", "),
                                         dateStr,
                                         startStr,
                                         endStr,
